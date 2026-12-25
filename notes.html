@@ -123,6 +123,7 @@
       <div class="span-2"><label>Chief Concern (CC)</label><input type="text" id="ccManual" placeholder="e.g. Pain on biting upper right"></div>
       <div data-for="spec_exam pulpotomy crown_prep crack_crown crown_del fiber_post endo simple_ext surg_ext srp_1_2 srp_3_4 postop_check incision_drainage rpd_survey rpd_framework_tryin rpd_final_imp rpd_wax_tryin rpd_delivery"><label>Teeth # (non-filling procedures)</label><input type="text" id="teethSurface" placeholder="e.g. 46 / 36-37"></div>
       <div data-for="pulpotomy crown_prep crack_crown fiber_post endo simple_ext surg_ext" class="span-2"><label>Indication / Reason (ext, crown, RCT, etc.)</label><input type="text" id="indication" placeholder="e.g. non-restorable subgingival caries; symptomatic irreversible pulpitis"></div>
+      <div class="span-2" data-for="composite pulp_cap sealant pulpotomy crown_prep crack_crown crown_del fiber_post endo simple_ext surg_ext srp_1_2 srp_3_4 prelim_imp final_imp occ_records wax_tryin cd_del rpd_survey rpd_framework_tryin rpd_final_imp rpd_wax_tryin rpd_delivery og_scan og_del frenectomy"><label>Dx from (exam where this was diagnosed / planned)</label><input type="text" id="dxFrom" placeholder="e.g. recall exam Dec 3 2026 / np exam Nov 2026 / spec exam today"></div>
       <div><label>ASA</label><select id="asa"><option value="asa 1">ASA 1</option><option value="asa 2">ASA 2</option><option value="asa 3">ASA 3</option></select></div>
       <div><label>Meds / MH changes</label><input type="text" id="meds" placeholder="no changes"></div>
       <div><label>Allergies</label><input type="text" id="allergies" placeholder="NKDA"></div>
@@ -606,8 +607,8 @@ function audit(d, procs) {
   const isRestorative = procs.some(p => ['composite','pulp_cap','sealant'].includes(p));
   const isExam = procs.some(p => ['np_exam','recall'].includes(p));
 
-  if ((isRestorative || isExam) && rows.length && !d.risk) W.push('Caries risk not set. It is the basis for treating vs. monitoring borderline lesions.');
-  if ((isRestorative || isExam) && rows.length && !d.status) I.push('Patient status (new / long-term recall / lapsed) not set.');
+  if (isExam && rows.length && !d.risk) W.push('Caries risk not set. It is the basis for treating vs. monitoring borderline lesions.');
+  if (isExam && rows.length && !d.status) I.push('Patient status (new / long-term recall / lapsed) not set.');
 
   restoreLike.forEach(r => {
     const ic = r.icdas === '' ? -1 : +r.icdas, bw = bwRank(r.bw);
@@ -647,6 +648,7 @@ function audit(d, procs) {
   if (d.status === 'recall' && restoreLike.length >= 4) I.push(`Long-term recall patient with ${restoreLike.length} restorations today. Make sure prior-BW comparison is charted for each, since this is exactly the pattern a reviewer notices.`);
   if (d.status === 'lapsed' && !d.lastVisit) I.push('Lapsed patient: record how long since the last visit. It supports treating ICDAS 3 rather than monitoring.');
 
+  if (procs.length && !procs.some(p => ['np_exam','recall','spec_exam'].includes(p)) && !d.dxFrom) I.push('Add "Dx from" (the exam where this treatment was diagnosed/planned) so the diagnosis, risk assessment and radiographs are referenced.');
   if (isExam) {
     if (d.xrays.includes('pano') && !/pano/i.test(d.xrayJust)) W.push('Pano taken. Add a pano-specific justification (e.g. 3rd molars, pathology screen, edentulous assessment, > 5 yrs since last).');
     if (d.xrays.length && !d.xrayJust) W.push('Radiographs taken without justification.');
@@ -673,7 +675,7 @@ function generate() {
     photos: v('photosStored'), priorBW: v('priorBW'), isolation: v('isolation'), liner: v('liner'), endoWL: v('endoWL'),
     asa: v('asa'), meds: v('meds'), oh: v('ohStatus'), occlusion: v('occlusion'), tmj: v('tmj'), ocs: v('ocs'),
     xrays: [...document.querySelectorAll('#xrays input:checked')].map(c => c.value), xrayJust: v('xrayJust'), xrayFind: v('xrayFind'),
-    panoInterp: v('panoInterp'), perioDx: v('perioDx'), probing: v('probing'), fluoride: v('fluoride') === 'yes'
+    panoInterp: v('panoInterp'), dxFrom: v('dxFrom'), perioDx: v('perioDx'), probing: v('probing'), fluoride: v('fluoride') === 'yes'
   };
   const proc1 = v('proc1'), proc2 = v('proc2');
   const procs = [proc1, proc2].filter(p => p !== 'none');
@@ -689,7 +691,10 @@ function generate() {
   out.push(parts.length ? `TX: ${parts.map(x => x.summary).join(' + ').toUpperCase()}.` : 'TX: [SELECT PROCEDURE]');
   out.push('');
   out.push(`cc: ${d.cc}`);
+  const EXAMS = ['np_exam','recall','spec_exam'];
+  const dxLine = d.dxFrom && procs.some(p => !EXAMS.includes(p)) ? `dx: per ${d.dxFrom}.` : '';
   out.push(`mh: reviewed/updated; ${d.asa}. meds/mh: ${d.meds || 'no changes'}. bp: ${d.bp}. allergies: ${d.allergies.toLowerCase()}`);
+  if (dxLine) out.push(dxLine);
   const compact = document.getElementById('compact').checked;
   const statusTxt = { new: 'new patient', recall: 'long-term recall', lapsed: 'lapsed/irregular' }[d.status];
   const stLine = (statusTxt || d.lastVisit) ? `${statusTxt || '[  ]'}${d.lastVisit ? ' (' + d.lastVisit + ')' : ''}` : '';
@@ -776,7 +781,8 @@ function relevant() {
   const all = [...document.querySelectorAll('.step')].map(s => s.dataset.step);
   if (!p.length) return all;
   return all.filter(st => {
-    if (st === 'patient' || st === 'caries') return p.some(x => CARIES_PROCS.includes(x));
+    if (st === 'patient') return p.some(x => ['np_exam','recall'].includes(x));
+    if (st === 'caries') return p.some(x => CARIES_PROCS.includes(x));
     if (st === 'exam') return p.some(x => EXAM_PROCS.includes(x));
     if (st === 'anes') return p.some(x => !NO_ANES.includes(x));
     return true;
