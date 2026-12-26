@@ -193,7 +193,7 @@
         <tr><td><b>5–6</b></td><td>Distinct cavity with visible dentin</td><td>Restore</td></tr>
       </table>
       <div class="rule"><b>One rule for every surface.</b><br>
-        Restore: D2+, ICDAS 4–6, cavitated, or D1 / ICDAS 3 that is active, progressing, or high risk.<br>
+        Restore: D2+, ICDAS 4–6, cavitated, or D1 / ICDAS 3 that is active, progressing, or high risk. Also restore: marginal ridge fracture with a supporting sign (shadow, stain, food trap, symptoms).<br>
         Non-operative (seal / fluoride / infiltrate / monitor): E1–E2, ICDAS 1–2, or D1 / ICDAS 3 that is arrested or unchanged in a low–moderate risk patient.<br>
         Radiographs underestimate depth, so the real lesion is often one stage deeper. Matching teeth get matching treatment.</div>
     </details>
@@ -390,7 +390,7 @@ function addRow() {
 }
 
 /* ---------- threshold rule (same for every surface) ----------
-   Restore: D2+, ICDAS 4-6 (shadow/cavitated), or D1 / ICDAS 3 that is active, progressing, or high risk.
+   Restore: D2+, ICDAS 4-6 (shadow/cavitated), or D1 / ICDAS 3 that is active, progressing, or high risk; or marginal ridge fracture with a supporting sign (shadow, stain, food trap, symptoms).
    Non-operative: E1-E2, ICDAS 1-2, or D1 / ICDAS 3 arrested/unchanged in low-moderate risk. */
 function suggest(r, risk) {
   const ic = r.icdas === '' ? -1 : +r.icdas, bw = bwRank(r.bw);
@@ -714,7 +714,7 @@ function generate() {
     const planned = !procs.some(p => ['composite','pulp_cap','sealant'].includes(p));
     d.rows.forEach(r => out.push('  ' + rowLine(r, planned)));
     if (!compact) {
-      out.push('  criteria (all surfaces): restore D2+/ICDAS 4-6/cavitated, or D1/ICDAS 3 if active, progressing or high risk; otherwise non-op (seal/fluoride/infiltrate/monitor).');
+      out.push('  criteria (all surfaces): restore D2+/ICDAS 4-6/cavitated, or D1/ICDAS 3 if active, progressing or high risk, or marginal ridge fracture with a supporting sign (shadow, stain, food trap, symptoms); otherwise non-op (seal/fluoride/infiltrate/monitor).');
       if (d.photos === 'stored') out.push('  photos stored in chart; reviewed w/ pt.');
     }
   }
